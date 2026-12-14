@@ -95,28 +95,7 @@ const MapView = ({ sites, origin, onSiteClick }: MapViewProps) => {
 
     const map = new maplibre.Map({
       container: mapRef.current,
-      style: {
-        version: 8,
-        sources: {
-          'carto-light': {
-            type: 'raster',
-            tiles: [
-              'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
-            ],
-            tileSize: 256,
-            attribution:
-              '© OpenStreetMap contributors © CARTO',
-          },
-        },
-        layers: [
-          {
-            id: 'base',
-            type: 'raster',
-            source: 'carto-light',
-          },
-        ],
-        glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
-      },
+      style: 'https://tiles.openfreemap.org/styles/positron',
       center: [144.9631, -37.8136],
       zoom: 6,
     })
