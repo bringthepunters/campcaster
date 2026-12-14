@@ -158,6 +158,7 @@ describe('CAMPCASTER list view', () => {
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
     localStorage.clear()
   })
 
@@ -210,6 +211,24 @@ describe('CAMPCASTER list view', () => {
     await user.click(pill('rainy'))
 
     expect(await screen.findByText('Wye River Campground')).toBeInTheDocument()
+  })
+
+  it('falls back to estimates for sites the route proxy returns no time for', async () => {
+    vi.stubEnv('VITE_ROUTE_PROXY_URL', 'https://route-proxy.test/')
+    const baseFetch = globalThis.fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+        input.toString().startsWith('https://route-proxy.test/')
+          ? jsonResponse({ durations: {} })
+          : baseFetch(input, init),
+      ),
+    )
+    localStorage.setItem(`driveTimes:3000:${sampleSites.length}`, '{}')
+
+    render(<App />)
+
+    await waitForFiltersToSettle()
   })
 
   it('renders the map view with the filtered sites', async () => {

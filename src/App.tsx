@@ -803,18 +803,6 @@ function App() {
       return
     }
 
-    const cacheKey = `driveTimes:${originCoords.postcode}:${sites.length}`
-    const cached = window.localStorage.getItem(cacheKey)
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached) as Record<string, number>
-        setDriveTimesById(parsed)
-        return
-      } catch {
-        window.localStorage.removeItem(cacheKey)
-      }
-    }
-
     const buildEstimates = () => {
       const estimates: Record<string, number> = {}
       sites.forEach((site) => {
@@ -828,6 +816,22 @@ function App() {
         }
       })
       return estimates
+    }
+
+    // Routed times win; sites the router can't snap to a road fall back to estimates.
+    const cacheKey = `driveTimes:${originCoords.postcode}:${sites.length}`
+    const cached = window.localStorage.getItem(cacheKey)
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached) as Record<string, number>
+        if (Object.keys(parsed).length > 0) {
+          setDriveTimesById({ ...buildEstimates(), ...parsed })
+          return
+        }
+        window.localStorage.removeItem(cacheKey)
+      } catch {
+        window.localStorage.removeItem(cacheKey)
+      }
     }
 
     const proxyBase = (import.meta.env.VITE_ROUTE_PROXY_URL ?? '') as string
@@ -872,6 +876,7 @@ function App() {
           await new Promise((resolve) => setTimeout(resolve, 300))
         }
         window.localStorage.setItem(cacheKey, JSON.stringify(results))
+        setDriveTimesById({ ...buildEstimates(), ...results })
       } catch (error) {
         if (!cancelled) {
           console.error(error)
