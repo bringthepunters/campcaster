@@ -126,6 +126,12 @@ a:hover {
   font-size: 0.6rem;
 }
 
+.incident-item--warning .incident-badge {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
+
 .incident-static {
   opacity: 0.85;
 }

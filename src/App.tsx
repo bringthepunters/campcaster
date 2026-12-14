@@ -60,6 +60,7 @@ type IncidentItem = {
   link: string
   pubDate: string
   category: string
+  isWarning: boolean
 }
 
 const FACILITY_FILTERS = [
@@ -425,37 +426,47 @@ function App() {
     const loadIncidents = async () => {
       try {
         setIncidentsError(null)
-        const proxyBase = (import.meta.env.VITE_INCIDENT_PROXY_URL ??
-          '') as string
-        const url = proxyBase
-          ? new URL(proxyBase)
-          : new URL('https://data.emergency.vic.gov.au/Show?pageId=getIncidentRSS')
-        const response = await fetch(url.toString(), { cache: 'no-store' })
+        const response = await fetch(
+          'https://emergency.vic.gov.au/public/events-geojson.json',
+          { cache: 'no-store' },
+        )
         if (!response.ok) {
           throw new Error('Incident feed unavailable')
         }
-        const xml = await response.text()
-        const parser = new DOMParser()
-        const doc = parser.parseFromString(xml, 'application/xml')
-        const items = Array.from(doc.querySelectorAll('item'))
-          .map((item) => {
-            const title = item.querySelector('title')?.textContent?.trim() ?? ''
-            const link = item.querySelector('link')?.textContent?.trim() ?? ''
-            const pubDate =
-              item.querySelector('pubDate')?.textContent?.trim() ?? ''
-            const category =
-              item.querySelector('category')?.textContent?.trim() ?? ''
-            return { title, link, pubDate, category }
+        const payload = (await response.json()) as {
+          features?: Array<{ properties?: Record<string, unknown> }>
+        }
+        const str = (value: unknown) =>
+          typeof value === 'string' ? value.trim() : ''
+        const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
+        const items = (payload.features ?? [])
+          .map((feature) => {
+            const props = feature.properties ?? {}
+            const category = str(props.category1)
+            const isWarning = props.feedType === 'warning'
+            const heading = isWarning
+              ? [str(props.name) || str(props.sourceTitle), str(props.action)]
+                  .filter(Boolean)
+                  .join(' – ')
+              : str(props.category2) || category
+            const title = [str(props.location), heading]
+              .filter(Boolean)
+              .join(', ')
+            return {
+              title,
+              link: str(props.url) || 'https://emergency.vic.gov.au/respond/',
+              pubDate: str(props.updated),
+              category,
+              isWarning,
+            }
           })
           .filter((item) => item.title)
-          .filter((item) => !/test|do not delete/i.test(item.title))
+          .filter((item) => item.category !== 'Planned Burn')
           .filter((item) => {
-            if (!item.pubDate) return true
             const timestamp = Date.parse(item.pubDate)
-            if (Number.isNaN(timestamp)) return true
-            const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
-            return timestamp >= weekAgo
+            return Number.isNaN(timestamp) || timestamp >= weekAgo
           })
+          .sort((a, b) => Number(b.isWarning) - Number(a.isWarning))
         setIncidents(items)
         setIncidentsUpdatedAt(new Date().toISOString())
       } catch (error) {
@@ -804,8 +815,7 @@ function App() {
       }
     }
 
-    const proxyBase = (import.meta.env.VITE_ROUTE_PROXY_URL ?? '') as string
-    if (!proxyBase) {
+    const buildEstimates = () => {
       const estimates: Record<string, number> = {}
       sites.forEach((site) => {
         if (Number.isFinite(site.lat) && Number.isFinite(site.lng)) {
@@ -817,7 +827,12 @@ function App() {
           )
         }
       })
-      setDriveTimesById(estimates)
+      return estimates
+    }
+
+    const proxyBase = (import.meta.env.VITE_ROUTE_PROXY_URL ?? '') as string
+    if (!proxyBase) {
+      setDriveTimesById(buildEstimates())
       setDriveTimesLoading(false)
       return
     }
@@ -825,12 +840,12 @@ function App() {
     let cancelled = false
     const loadDriveTimes = async () => {
       setDriveTimesLoading(true)
+      const results: Record<string, number> = {}
       try {
         const allSites = sites.filter(
           (site) => Number.isFinite(site.lat) && Number.isFinite(site.lng),
         )
         const batchSize = 50
-        const results: Record<string, number> = {}
         for (let i = 0; i < allSites.length; i += batchSize) {
           if (cancelled) return
           const batch = allSites.slice(i, i + batchSize)
@@ -860,6 +875,8 @@ function App() {
       } catch (error) {
         if (!cancelled) {
           console.error(error)
+          const estimates = buildEstimates()
+          setDriveTimesById({ ...estimates, ...results })
         }
       } finally {
         if (!cancelled) {
@@ -1068,7 +1085,10 @@ function App() {
                 {[...incidents, ...incidents].map((incident, index) => {
                   const showStatic = (index + 1) % 4 === 0
                   return (
-                    <span key={`${incident.title}-${index}`} className="incident-item">
+                    <span
+                      key={`${incident.title}-${index}`}
+                      className={`incident-item${incident.isWarning ? ' incident-item--warning' : ''}`}
+                    >
                       <a
                         href={incident.link || 'https://www.emergency.vic.gov.au'}
                         target="_blank"
