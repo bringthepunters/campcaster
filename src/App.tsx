@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import FilterSentence from './FilterSentence'
 import MapView from './MapView'
 import { estimateDriveTimeMinutesFromOrigin, formatDriveTime } from './driveTime'
+import { toDateKey } from './dateKey'
 
 type Site = {
   id: string
@@ -244,7 +245,7 @@ function App() {
     const daysUntilFri = (5 - today.getDay() + 7) % 7 || 7
     const fri = new Date(today)
     fri.setDate(today.getDate() + daysUntilFri)
-    return fri.toISOString().slice(0, 10)
+    return toDateKey(fri)
   })
   const [incidents, setIncidents] = useState<IncidentItem[]>([])
   const [incidentsError, setIncidentsError] = useState<string | null>(null)
@@ -274,14 +275,14 @@ function App() {
   const weatherMaxDate = useMemo(() => {
     const date = new Date()
     date.setDate(date.getDate() + 13)
-    return date.toISOString().slice(0, 10)
+    return toDateKey(date)
   }, [])
   const selectedEndDate = useMemo(() => {
     if (!selectedDate) return ''
     if (nights <= 1) return selectedDate
     const d = new Date(`${selectedDate}T00:00:00`)
     d.setDate(d.getDate() + nights - 1)
-    return d.toISOString().slice(0, 10)
+    return toDateKey(d)
   }, [selectedDate, nights])
   const selectedDates = useMemo(() => {
     if (!selectedDate) return [] as string[]
@@ -290,7 +291,7 @@ function App() {
     const cursor = new Date(`${selectedDate}T00:00:00`)
     const end = new Date(`${selectedEndDate}T00:00:00`)
     while (cursor <= end) {
-      result.push(cursor.toISOString().slice(0, 10))
+      result.push(toDateKey(cursor))
       cursor.setDate(cursor.getDate() + 1)
       if (result.length > 31) break
     }
@@ -1057,7 +1058,7 @@ function App() {
     const daysUntilFri = (5 - today.getDay() + 7) % 7 || 7
     const fri = new Date(today)
     fri.setDate(today.getDate() + daysUntilFri)
-    setSelectedDate(fri.toISOString().slice(0, 10))
+    setSelectedDate(toDateKey(fri))
     setNights(2)
     setOriginPostcode('3000')
     setMaxDriveMinutes(180)

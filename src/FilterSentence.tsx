@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { toDateKey } from './dateKey'
 
 // ─── Data ────────────────────────────────────────────────────────────────
 const FEATURES = [
@@ -286,7 +287,7 @@ function DatePanel({ selectedDate, setSelectedDate, nights, setNights }: {
   }
 
   const pickDate = (d: Date) => {
-    setSelectedDate(d.toISOString().slice(0, 10))
+    setSelectedDate(toDateKey(d))
     setViewYM({ y: d.getFullYear(), m: d.getMonth() })
   }
 
@@ -300,7 +301,7 @@ function DatePanel({ selectedDate, setSelectedDate, nights, setNights }: {
     ]
   }, [today])
 
-  const beyondHorizon = !!selectedDate && selectedDate > weatherHorizon.toISOString().slice(0, 10)
+  const beyondHorizon = !!selectedDate && selectedDate > toDateKey(weatherHorizon)
 
   return (
     <div style={{ minWidth: 320 }}>

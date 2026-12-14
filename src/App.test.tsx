@@ -92,20 +92,32 @@ const availabilityPayload = {
   ],
 }
 
-// Same values every day, so the result doesn't depend on which day App looks up.
+// Local calendar date, as Open-Meteo returns with timezone=Australia/Melbourne.
+const localDateKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+// The app's default trip starts next Friday.
+const nextFridayKey = () => {
+  const d = new Date()
+  d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7))
+  return localDateKey(d)
+}
+
+// Rain falls only on the trip's first day, so the app must look up exactly that day.
 const buildWeatherPayload = (rainy: boolean) => {
-  const time = Array.from({ length: 20 }, (_, i) =>
-    new Date(Date.now() + (i - 3) * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10),
-  )
+  const time = Array.from({ length: 20 }, (_, i) => {
+    const d = new Date()
+    d.setDate(d.getDate() + i - 3)
+    return localDateKey(d)
+  })
+  const rainsOn = (day: string) => rainy && day === nextFridayKey()
   return {
     daily: {
       time,
       temperature_2m_max: time.map(() => 24),
       temperature_2m_min: time.map(() => 11),
-      precipitation_probability_max: time.map(() => (rainy ? 80 : 5)),
-      precipitation_sum: time.map(() => (rainy ? 12 : 0)),
+      precipitation_probability_max: time.map((day) => (rainsOn(day) ? 80 : 5)),
+      precipitation_sum: time.map((day) => (rainsOn(day) ? 12 : 0)),
     },
   }
 }
