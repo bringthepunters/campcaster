@@ -1,7 +1,7 @@
 // Deploy this file as a Cloudflare Worker and set a secret named ORS_API_KEY.
 // Use its URL as VITE_ROUTE_PROXY_URL.
 
-const ORS_MATRIX_URL = 'https://api.openrouteservice.org/v2/matrix/driving-car'
+const ORS_MATRIX_URL = 'https://api.heigit.org/openrouteservice/v2/matrix/driving-car'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
